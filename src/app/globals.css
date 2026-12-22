@@ -1,0 +1,141 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+  Design tokens — Prantik Hospital
+  ---------------------------------------------------------------
+  Palette rationale: a deep pine-teal as the clinical primary (calm,
+  trustworthy, distinct from the generic bright "medical blue"), warmed by a
+  clay/coral accent for calls to action and human touch-points. Typography
+  uses system-native font stacks (no external font fetch — this environment
+  has no network access to a font CDN at build time) with a serif display
+  stack for editorial warmth and a humanist sans for UI, both with strong
+  Bangla glyph coverage via the system stack's regional fallbacks.
+*/
+
+:root {
+  --background: 150 20% 98%;
+  --foreground: 200 32% 12%;
+
+  --card: 0 0% 100%;
+  --card-foreground: 200 32% 12%;
+
+  --popover: 0 0% 100%;
+  --popover-foreground: 200 32% 12%;
+
+  --primary: 174 64% 22%;
+  --primary-foreground: 150 40% 97%;
+
+  --secondary: 174 20% 94%;
+  --secondary-foreground: 174 64% 16%;
+
+  --muted: 200 15% 94%;
+  --muted-foreground: 200 12% 40%;
+
+  --accent: 18 82% 58%;
+  --accent-foreground: 20 40% 12%;
+
+  --clinical: 202 68% 38%;
+  --clinical-foreground: 202 70% 96%;
+
+  --success: 152 55% 32%;
+  --success-foreground: 150 40% 97%;
+
+  --warning: 38 92% 45%;
+  --warning-foreground: 38 40% 12%;
+
+  --destructive: 358 68% 46%;
+  --destructive-foreground: 0 0% 100%;
+
+  --border: 200 18% 88%;
+  --input: 200 18% 88%;
+  --ring: 174 64% 30%;
+
+  --radius: 0.625rem;
+
+  --font-sans: "Inter", "Segoe UI", "Noto Sans Bengali", ui-sans-serif, system-ui, -apple-system,
+    sans-serif;
+  --font-display: "Fraunces", "Noto Serif Bengali", ui-serif, Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+.dark {
+  --background: 200 28% 7%;
+  --foreground: 150 20% 95%;
+
+  --card: 200 26% 10%;
+  --card-foreground: 150 20% 95%;
+
+  --popover: 200 26% 10%;
+  --popover-foreground: 150 20% 95%;
+
+  --primary: 168 55% 52%;
+  --primary-foreground: 200 30% 8%;
+
+  --secondary: 200 22% 15%;
+  --secondary-foreground: 150 20% 90%;
+
+  --muted: 200 22% 15%;
+  --muted-foreground: 200 12% 65%;
+
+  --accent: 20 85% 62%;
+  --accent-foreground: 20 40% 10%;
+
+  --clinical: 202 70% 62%;
+  --clinical-foreground: 202 40% 10%;
+
+  --success: 152 50% 48%;
+  --success-foreground: 150 30% 8%;
+
+  --warning: 38 92% 58%;
+  --warning-foreground: 38 40% 10%;
+
+  --destructive: 358 75% 62%;
+  --destructive-foreground: 0 0% 100%;
+
+  --border: 200 20% 20%;
+  --input: 200 20% 20%;
+  --ring: 168 55% 52%;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  /* Visible keyboard focus everywhere — never suppressed. */
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}

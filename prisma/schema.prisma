@@ -1,0 +1,558 @@
+// ============================================================================
+// Hospital Platform — Prisma Schema
+// PHASE 1 SCOPE: foundational identity, access-control, and organizational
+// hierarchy models only, per the approved Phase 0 architecture.
+//
+// Explicitly OUT of scope for this phase (added in later phases):
+//   Appointment, MedicalRecord, Prescription, Pharmacy, Laboratory,
+//   Radiology, Admission/Bed, Invoice/Payment, Notification, Message,
+//   Consent, AuditLog/AccessLog/SecurityEvent/GovernanceDecisionLog,
+//   PatientRepresentative, BreakGlassEvent, versioning tables.
+//
+// Patient / Doctor / Staff are included now only as thin identity-linked
+// profile tables (the architectural foundation referenced in Phase 1's
+// brief) — their clinical/operational fields are added in later phases.
+// ============================================================================
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ----------------------------------------------------------------------------
+// Organizational hierarchy: Organization -> Facility -> Department
+// v1 is seeded with exactly one Organization and one Facility, but every
+// operationally significant table below carries facilityId so authorization
+// and queries can be scoped without a future schema rewrite.
+// ----------------------------------------------------------------------------
+
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+
+  facilities Facility[]
+
+  @@index([slug])
+}
+
+model Facility {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  slug           String
+  timezone       String   @default("Asia/Dhaka")
+  address        String?
+  phone          String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  deletedAt      DateTime?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  departments  Department[]
+  users        User[]
+
+  @@unique([organizationId, slug])
+  @@index([organizationId])
+}
+
+model Department {
+  id         String   @id @default(cuid())
+  facilityId String
+  name       String
+  slug       String
+  isPublic   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  deletedAt  DateTime?
+
+  facility Facility @relation(fields: [facilityId], references: [id], onDelete: Restrict)
+  users    User[]
+
+  @@unique([facilityId, slug])
+  @@index([facilityId])
+}
+
+// ----------------------------------------------------------------------------
+// Identity & RBAC
+// User is the single identity table. Patient/Doctor/Staff are 1:1 profile
+// extensions — never a parallel identity system.
+// ----------------------------------------------------------------------------
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  PENDING_VERIFICATION
+}
+
+model User {
+  id                  String     @id @default(cuid())
+  facilityId          String?
+  departmentId        String?
+  email               String     @unique
+  emailVerifiedAt     DateTime?
+  passwordHash        String
+  fullName            String
+  phone               String?
+  status              UserStatus @default(PENDING_VERIFICATION)
+  locale              String     @default("en")
+  failedLoginAttempts Int        @default(0)
+  lockedUntil         DateTime?
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+  deletedAt           DateTime?
+
+  facility   Facility?   @relation(fields: [facilityId], references: [id], onDelete: SetNull)
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+
+  roles               UserRole[]
+  patient             Patient?
+  doctor              Doctor?
+  staff               Staff?
+  sessions            Session[]
+  verificationTokens  VerificationToken[]
+  securityEvents      SecurityEvent[]
+  governanceDecisions GovernanceDecisionLog[]
+  breakGlassEvents    BreakGlassEvent[]
+  breakGlassReviews   BreakGlassReview[]  @relation("BreakGlassReviewer")
+
+  @@index([facilityId])
+  @@index([departmentId])
+  @@index([status])
+}
+
+// ----------------------------------------------------------------------------
+// Authentication (Phase 3)
+// ----------------------------------------------------------------------------
+
+// Server-side session record. The session cookie carries only an opaque
+// token; this table stores its SHA-256 hash (never the raw token), matching
+// the "never store secrets in reversible form" pattern used for
+// verification tokens below. This is what makes real session *revocation*
+// possible (single session or all-sessions-for-user), which an
+// encode-everything-in-the-cookie (stateless JWT) approach cannot do
+// without an additional denylist — a denylist would just reinvent this
+// table, so we start here directly.
+model Session {
+  id           String    @id @default(cuid())
+  userId       String
+  tokenHash    String    @unique
+  createdAt    DateTime  @default(now())
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  mfaVerified  Boolean   @default(false)
+  ip           String?
+  userAgent    String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+enum VerificationTokenType {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+// Generalized single-use token table for email verification and password
+// reset. Only the SHA-256 hash of the token is stored — the raw token
+// exists only in the emailed link and the requester's browser, never at
+// rest, so a database compromise alone cannot be used to take over
+// accounts via these flows.
+model VerificationToken {
+  id          String                @id @default(cuid())
+  userId      String
+  tokenHash   String                @unique
+  type        VerificationTokenType
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  createdAt   DateTime              @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+}
+
+enum SecurityEventType {
+  LOGIN_SUCCEEDED
+  LOGIN_FAILED
+  LOGOUT
+  ACCOUNT_LOCKED
+  PASSWORD_CHANGED
+  PASSWORD_RESET_REQUESTED
+  PASSWORD_RESET_COMPLETED
+  EMAIL_VERIFIED
+  SESSION_REVOKED
+  ALL_SESSIONS_REVOKED
+  ROLE_CREATED
+  ROLE_UPDATED
+  ROLE_DELETED
+  ROLE_PERMISSIONS_CHANGED
+  USER_ROLE_ASSIGNED
+  USER_ROLE_REVOKED
+  USER_SUSPENDED
+  USER_REACTIVATED
+  PORTAL_ACCESS_DENIED
+  CONSENT_CHANGED
+  PRIVACY_REQUEST_CREATED
+  PRIVACY_REQUEST_RESOLVED
+  BREAK_GLASS_ACTIVATED
+  BREAK_GLASS_REVIEWED
+  BREAK_GLASS_REVOKED
+}
+
+// Security event trail — per the approved Phase 0 governance model,
+// SecurityEvent covers authentication events AND access-control changes
+// (its own listed examples include "permission changes" alongside login
+// failures, lockout, and session revocation). Phase 5's governance engine
+// formalizes the full four-way split (AuditLog/AccessLog/SecurityEvent/
+// GovernanceDecisionLog) with risk scoring and purpose — this table
+// remains the security-relevant subset Phases 3-4 need for their own
+// "security activity" view and access-control audit trail.
+model SecurityEvent {
+  id        String            @id @default(cuid())
+  userId    String?
+  type      SecurityEventType
+  ip        String?
+  userAgent String?
+  metadata  Json?
+  createdAt DateTime          @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([type])
+  @@index([createdAt])
+}
+
+
+// Fixed role catalog per the approved RBAC matrix (Section 4/6 of Phase 0).
+// Stored as a string-backed table (not a Prisma enum) so new roles can be
+// added by data migration without an application redeploy, while the
+// canonical set is still documented in src/config/roles.ts.
+model Role {
+  id          String   @id @default(cuid())
+  key         String   @unique // e.g. "DOCTOR", "RECEPTIONIST"
+  name        String
+  description String?
+  isSystem    Boolean  @default(true) // system roles cannot be deleted via UI
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  userRoles       UserRole[]
+  rolePermissions RolePermission[]
+
+  @@index([key])
+}
+
+// Permission keys follow the "resource.action" convention documented in
+// docs/architecture (e.g. "patient.view", "medical_record.export").
+model Permission {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  resource    String
+  action      String
+  description String?
+  createdAt   DateTime @default(now())
+
+  rolePermissions RolePermission[]
+
+  @@index([resource])
+}
+
+model UserRole {
+  id         String   @id @default(cuid())
+  userId     String
+  roleId     String
+  facilityId String? // optional facility-scoped role assignment (multi-facility ready)
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, roleId, facilityId])
+  @@index([userId])
+  @@index([roleId])
+}
+
+model RolePermission {
+  id           String   @id @default(cuid())
+  roleId       String
+  permissionId String
+  createdAt    DateTime @default(now())
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+  @@index([roleId])
+  @@index([permissionId])
+}
+
+// ----------------------------------------------------------------------------
+// Profile foundations — thin now, extended in Phase 7/8.
+// ----------------------------------------------------------------------------
+
+model Patient {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  facilityId    String
+  patientNumber String   @unique // human-readable identifier (e.g. MRN)
+  dateOfBirth   DateTime?
+  gender        String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  deletedAt     DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  consents Consent[]
+  privacyRequests PrivacyRequest[]
+  breakGlassEvents BreakGlassEvent[]
+
+  @@index([facilityId])
+  @@index([patientNumber])
+}
+
+model Doctor {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  facilityId       String
+  departmentId     String?
+  licenseNumber    String   @unique
+  specialty        String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  deletedAt        DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([facilityId])
+  @@index([departmentId])
+}
+
+enum StaffCategory {
+  NURSE
+  RECEPTIONIST
+  PHARMACIST
+  LAB_TECHNICIAN
+  RADIOLOGY_TECHNICIAN
+  ACCOUNTANT
+  HR
+  GENERAL
+}
+
+model Staff {
+  id           String        @id @default(cuid())
+  userId       String        @unique
+  facilityId   String
+  departmentId String?
+  category     StaffCategory @default(GENERAL)
+  employeeId   String        @unique
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  deletedAt    DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([facilityId])
+  @@index([departmentId])
+}
+
+// ============================================================================
+// Healthcare Governance (Phase 5)
+//
+// Implements the approved Phase 0 governance model: data classification
+// (code-level, see src/lib/governance/data-classification.ts), consent,
+// retention/deletion decisions, export governance, break-glass, and the
+// GovernanceDecisionLog — the fourth log in the approved four-way audit
+// split (AuditLog/AccessLog/SecurityEvent[Phase 3]/GovernanceDecisionLog).
+//
+// No HIGHLY_SENSITIVE_HEALTHCARE resource exists yet (medical records,
+// prescriptions, etc. are Phase 7+), so these models are demonstrated end
+// -to-end against what exists now: Patient consent management and
+// self-service privacy requests (export/delete). The engine and every
+// policy module are real, tested code — not placeholders — ready for
+// later phases to invoke against clinical resources without rework.
+// ============================================================================
+
+enum ConsentPurpose {
+  TREATMENT
+  DATA_SHARING_INSURER
+  RESEARCH
+  MARKETING_COMMUNICATIONS
+}
+
+enum ConsentStatus {
+  GRANTED
+  REVOKED
+}
+
+// A patient's consent state for a given purpose is a value-in-time, not a
+// mutable boolean — each change creates a new ConsentVersion rather than
+// overwriting history, per the approved Phase 0 consent strategy.
+model Consent {
+  id        String         @id @default(cuid())
+  patientId String
+  purpose   ConsentPurpose
+  status    ConsentStatus
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  patient  Patient          @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  versions ConsentVersion[]
+
+  @@unique([patientId, purpose])
+  @@index([patientId])
+}
+
+model ConsentVersion {
+  id        String        @id @default(cuid())
+  consentId String
+  status    ConsentStatus
+  changedBy String // userId of who made the change (the patient themself, or an authorized representative once that exists)
+  reason    String?
+  createdAt DateTime      @default(now())
+
+  consent Consent @relation(fields: [consentId], references: [id], onDelete: Cascade)
+
+  @@index([consentId])
+}
+
+enum PrivacyRequestType {
+  DATA_EXPORT
+  ACCOUNT_DELETION
+}
+
+enum PrivacyRequestStatus {
+  PENDING
+  APPROVED
+  DENIED
+  COMPLETED
+}
+
+// Self-service privacy requests, per the approved Phase 0 deletion
+// governance model: a deletion request is never a raw DELETE — it's
+// evaluated (DENY | ARCHIVE | RESTRICT | ANONYMIZE | DELETE) and the
+// outcome is recorded here, not silently executed.
+model PrivacyRequest {
+  id           String                @id @default(cuid())
+  patientId    String
+  type         PrivacyRequestType
+  status       PrivacyRequestStatus  @default(PENDING)
+  decision     String? // the governance engine's computed decision (e.g. "ANONYMIZE"), for DATA_EXPORT this is typically "ALLOW"
+  decisionNote String?
+  requestedAt  DateTime              @default(now())
+  resolvedAt   DateTime?
+  resolvedBy   String? // userId of the admin who processed it, if manual review was required
+
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
+  @@index([status])
+}
+
+// Retention policy configuration is code-level for v1
+// (src/lib/governance/retention-policy.ts) since no HIGHLY_SENSITIVE_HEALTHCARE
+// resource exists yet to need per-resource-type retention periods — a
+// RetentionPolicy table is the natural next step once Phase 7+ introduces
+// resources with real retention requirements. LegalHold, however, is
+// modeled now: it can apply to any resource by (resourceType, resourceId)
+// and must suspend any retention/deletion action regardless of policy,
+// per the approved architecture — worth having even with few current
+// holders, since it's a hard safety rail, not a convenience feature.
+model LegalHold {
+  id           String    @id @default(cuid())
+  resourceType String
+  resourceId   String
+  reason       String
+  placedBy     String // userId
+  placedAt     DateTime  @default(now())
+  liftedAt     DateTime?
+  liftedBy     String?
+
+  @@index([resourceType, resourceId])
+}
+
+enum BreakGlassStatus {
+  ACTIVE
+  EXPIRED
+  REVOKED
+}
+
+enum BreakGlassReviewOutcome {
+  JUSTIFIED
+  UNJUSTIFIED
+  NEEDS_FOLLOWUP
+}
+
+// Emergency access grant — scoped, time-boxed, and always reviewed. Never
+// "if (emergency) allowEverything()": scopeGranted is the minimum resource
+// set implied by the stated reason, computed by
+// src/lib/governance/break-glass-policy.ts, not a blanket bypass.
+model BreakGlassEvent {
+  id            String           @id @default(cuid())
+  actorId       String
+  patientId     String
+  reason        String
+  scopeGranted  Json // array of resource-type strings this grant covers
+  activatedAt   DateTime         @default(now())
+  expiresAt     DateTime
+  status        BreakGlassStatus @default(ACTIVE)
+
+  actor   User             @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  patient Patient          @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  reviews BreakGlassReview[]
+
+  @@index([actorId])
+  @@index([patientId])
+  @@index([status])
+}
+
+model BreakGlassReview {
+  id                String                  @id @default(cuid())
+  breakGlassEventId String
+  reviewedBy        String
+  reviewedAt        DateTime                @default(now())
+  outcome           BreakGlassReviewOutcome
+  notes             String?
+
+  event    BreakGlassEvent @relation(fields: [breakGlassEventId], references: [id], onDelete: Cascade)
+  reviewer User            @relation("BreakGlassReviewer", fields: [reviewedBy], references: [id], onDelete: Restrict)
+
+  @@index([breakGlassEventId])
+}
+
+// Every Level-B governance ALLOW/DENY decision, per the approved Phase 0
+// audit architecture. Deliberately minimal-PHI: field values are not
+// stored, only that a field-level change occurred where relevant (callers
+// pass diffs already redacted to this shape).
+model GovernanceDecisionLog {
+  id               String   @id @default(cuid())
+  actorId          String
+  action           String
+  resourceType     String
+  resourceId       String?
+  patientId        String?
+  purpose          String
+  riskLevel        String
+  allowed          Boolean
+  denyReason       String?
+  requiredControls Json // string[] snapshot of RequiredControls at decision time
+  correlationId    String
+  createdAt        DateTime @default(now())
+
+  actor User @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([actorId])
+  @@index([resourceType, resourceId])
+  @@index([patientId])
+  @@index([createdAt])
+}

@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: hospital-platform-postgres
+    restart: unless-stopped
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: hospital_app
+      POSTGRES_PASSWORD: changeme
+      POSTGRES_DB: hospital_platform
+    volumes:
+      - hospital_platform_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hospital_app -d hospital_platform"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  hospital_platform_pgdata:

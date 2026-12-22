@@ -1,0 +1,168 @@
+{
+  "common": {
+    "appName": "Prantik Hospital",
+    "loading": "Loading…",
+    "retry": "Retry",
+    "viewAll": "View all",
+    "learnMore": "Learn more",
+    "bookAppointment": "Book an appointment",
+    "contactUs": "Contact us",
+    "search": "Search",
+    "language": "Language",
+    "theme": "Theme",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "themeSystem": "System"
+  },
+  "nav": {
+    "home": "Home",
+    "about": "About",
+    "doctors": "Doctors",
+    "departments": "Departments",
+    "services": "Services",
+    "appointments": "Appointments",
+    "pharmacy": "Pharmacy",
+    "laboratory": "Laboratory",
+    "radiology": "Radiology",
+    "blog": "Blog",
+    "faq": "FAQ",
+    "contact": "Contact",
+    "signIn": "Sign in",
+    "dashboard": "Dashboard"
+  },
+  "footer": {
+    "tagline": "Trusted, modern healthcare for every stage of life.",
+    "quickLinks": "Quick links",
+    "contact": "Contact",
+    "emergency": "24/7 Emergency",
+    "rights": "All rights reserved."
+  },
+  "home": {
+    "heroEyebrow": "Prantik Hospital",
+    "heroTitle": "Care that meets you where you are",
+    "heroSubtitle": "A full-service hospital combining attentive clinicians, modern diagnostics, and a patient portal that keeps your records, prescriptions, and appointments in one secure place.",
+    "heroCtaPrimary": "Book an appointment",
+    "heroCtaSecondary": "Explore departments",
+    "statsPatients": "Patients cared for",
+    "statsDoctors": "Specialist doctors",
+    "statsDepartments": "Departments",
+    "statsBeds": "Inpatient beds",
+    "departmentsTitle": "Departments",
+    "departmentsSubtitle": "Find the right specialists for your care.",
+    "servicesTitle": "Services",
+    "servicesSubtitle": "Diagnostics and care under one roof.",
+    "ctaTitle": "Ready when you are",
+    "ctaSubtitle": "Book an appointment online in a few minutes, or reach our helpline any time.",
+    "emergencyNotice": "Medical emergency? Call our 24/7 emergency line."
+  },
+  "auth": {
+    "signIn": "Sign in",
+    "signInSubtitle": "Access your patient, clinical, or staff portal.",
+    "email": "Email address",
+    "password": "Password",
+    "forgotPassword": "Forgot password?",
+    "comingSoon": "Full sign-in is being built in Phase 3 of this project."
+  },
+  "dashboard": {
+    "welcome": "Welcome back",
+    "overview": "Overview",
+    "portalFoundation": "This portal's full functionality is built out in later phases. This is the Phase 1 navigation and layout foundation."
+  },
+  "validation": {
+    "required": "This field is required.",
+    "invalidEmail": "Enter a valid email address.",
+    "tooShort": "This value is too short.",
+    "tooLong": "This value is too long."
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "notFound": "We couldn't find what you were looking for.",
+    "unauthorized": "Please sign in to continue.",
+    "forbidden": "You don't have permission to view this."
+  },
+  "about": {
+    "eyebrow": "About us",
+    "title": "A hospital built around modern, connected care",
+    "description": "Prantik Hospital brings clinical teams, diagnostics, pharmacy, and patient records together on one secure platform — so care feels coordinated, not fragmented.",
+    "value1Title": "Patient-first care",
+    "value1Body": "Every workflow — from check-in to discharge — is designed around the patient's time, dignity, and understanding of their own care.",
+    "value2Title": "Privacy by design",
+    "value2Body": "Clinical records are protected by strict, auditable access controls — care teams see what they need, and nothing more.",
+    "value3Title": "Modern diagnostics",
+    "value3Body": "In-house laboratory and radiology mean faster answers and fewer trips between facilities."
+  },
+  "doctors": {
+    "eyebrow": "Specialists",
+    "title": "Our Doctors",
+    "description": "Board-certified specialists across every major department.",
+    "yearsExperience": "{years} years experience",
+    "viewProfile": "View profile",
+    "backToDoctors": "Back to doctors",
+    "about": "About",
+    "department": "Department",
+    "notFoundTitle": "Doctor not found",
+    "notFoundDescription": "We couldn't find the doctor you were looking for."
+  },
+  "departments": {
+    "eyebrow": "Clinical departments",
+    "title": "Departments",
+    "description": "Every department is staffed by specialists and connected to shared diagnostics, pharmacy, and records.",
+    "backToDepartments": "Back to departments",
+    "doctorsInDepartment": "Doctors in this department",
+    "noDoctors": "No doctors listed for this department yet.",
+    "notFoundTitle": "Department not found",
+    "notFoundDescription": "We couldn't find the department you were looking for."
+  },
+  "services": {
+    "eyebrow": "What we offer",
+    "title": "Services",
+    "description": "Diagnostics and care under one roof, connected through a single patient record."
+  },
+  "blog": {
+    "eyebrow": "Health & wellness",
+    "title": "Blog",
+    "description": "Articles from our clinical teams on prevention, treatment, and wellbeing.",
+    "emptyTitle": "No articles published yet",
+    "emptyDescription": "The CMS that will power this section is implemented in Phase 17. Check back soon.",
+    "backToBlog": "Back to blog",
+    "publishedOn": "Published {date}",
+    "notFoundTitle": "Article not found",
+    "notFoundDescription": "We couldn't find the article you were looking for."
+  },
+  "faq": {
+    "eyebrow": "Questions & answers",
+    "title": "Frequently Asked Questions",
+    "description": "Common questions about appointments, billing, and using your patient portal."
+  },
+  "contact": {
+    "eyebrow": "Get in touch",
+    "title": "Contact us",
+    "description": "We're here to help, every day of the week.",
+    "phone": "Phone",
+    "email": "Email",
+    "address": "Address",
+    "hours": "Hours",
+    "hoursValue": "Emergency: 24/7 · OPD: 8:00 AM – 8:00 PM",
+    "addressValue": "Dhaka, Bangladesh",
+    "sendMessage": "Send a message",
+    "fullName": "Full name",
+    "message": "Message",
+    "sendButton": "Send message",
+    "formNote": "Form submission is wired up to messaging/notifications in a later phase (this is the Phase 1 layout only — the button is intentionally disabled)."
+  },
+  "appointments": {
+    "eyebrow": "Appointments",
+    "title": "Book an appointment",
+    "description": "Online self-service booking, doctor availability, and rescheduling are built out in a later phase.",
+    "requestTitle": "Request an appointment",
+    "requestDescription": "This is a layout placeholder — the real booking form (department, doctor, date/time slot selection, conflict prevention) is implemented in a later phase.",
+    "foundationOnly": "Foundation only",
+    "foundationNote": "No booking is processed on this page yet. In the meantime, call our appointment desk directly.",
+    "preferToCall": "Prefer to call?",
+    "callDescription": "Our appointment desk is available every day.",
+    "visitContact": "Visit contact page"
+  },
+  "seo": {
+    "orgDescription": "Prantik Hospital is a modern, full-service hospital in Dhaka, Bangladesh, offering emergency care, specialist consultations, diagnostics, and pharmacy services."
+  }
+}
